@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "configarr-adapter"
-version = "0.1.0"
+version = "0.18.0"
 dependencies = [
  "async-trait",
  "axum",
