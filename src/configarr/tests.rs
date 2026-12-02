@@ -1,12 +1,13 @@
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
+use lemonfiber_adapter_kit::shared::Shared;
 use lemonfiber_ports::media::preset::Preset;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{Applied, Failure, Profiled, Syncing as _};
+use lemonfiber_ports::service::{Applied, Catalogued, Failure, Profiled, Syncing as _};
 
 use super::guidance::{guidance, holds};
-use super::{Configarr, CONFIGURATION, LARGEST_EDIT, PRESETS, SECRETS, SHIPPED};
+use super::{Configarr, CONFIGURATION, LARGEST_EDIT, PRESETS, REPORT, SECRETS, SHIPPED};
 
 const KEY: &str = "0123456789abcdef0123456789abcdef";
 
@@ -364,4 +365,175 @@ fn every_secret_the_shipped_configuration_names_is_shipped_blank() {
             "{name}"
         );
     }
+}
+
+/// Where the guides for series sit beneath a configuration directory.
+const SERIES_GUIDES: &str = "repos/trash-guides/docs/json/sonarr";
+
+/// When the reports below were generated, in whole Unix seconds.
+const GENERATED: i64 = 1_796_231_316;
+
+/// `directory` holding guides for series in which the Balanced profile names one format.
+fn guides(directory: &Directory) {
+    let root = directory.0.join(SERIES_GUIDES);
+    for kind in ["quality-profiles", "cf", "cf-groups"] {
+        let _ = std::fs::create_dir_all(root.join(kind));
+    }
+    let profile = guidance(Kind::Tv, Preset::Balanced).profile();
+    let _ = std::fs::write(
+        root.join("quality-profiles/web-1080p.json"),
+        format!(
+            r#"{{"trash_id": "{profile}", "name": "WEB-1080p", "minFormatScore": 0,
+            "cutoffFormatScore": 10000, "formatItems": {{"AMZN": "amzn"}}}}"#
+        ),
+    );
+    let _ = std::fs::write(
+        root.join("cf/amzn.json"),
+        r#"{"trash_id": "amzn", "name": "AMZN", "trash_scores": {"default": 70}}"#,
+    );
+    let _ = std::fs::write(root.join("cf/README.md"), "not a guide file");
+}
+
+/// A report of a run generated at [`GENERATED`] that synced `instances`.
+fn report(dry_run: bool, instances: &str) -> String {
+    format!(
+        r#"{{"generatedAt": "2026-12-02T17:08:36.374Z", "dryRun": {dry_run}, "instances": [{instances}]}}"#
+    )
+}
+
+#[tokio::test]
+async fn a_preset_is_answered_from_the_guides_and_the_report_of_the_last_run() {
+    let directory = Directory::holding("intended", SHIPPED);
+    guides(&directory);
+    let configarr = Configarr::at(&directory.0);
+    let asked = profiled(Kind::Tv, Preset::Balanced);
+    let ran = |answered: Result<Catalogued, Failure>| match answered {
+        Ok(Catalogued::Read { intended }) => {
+            assert_eq!(intended.formats, ["AMZN"]);
+            intended.ran
+        }
+        other => unreachable!("{other:?}"),
+    };
+
+    assert_eq!(ran(configarr.intended(&asked).await), None);
+    for (dry_run, instances, expected) in [
+        (
+            false,
+            r#"{"arrType": "SONARR", "instanceName": "series", "entries": []}"#,
+            Some(GENERATED),
+        ),
+        (
+            true,
+            r#"{"arrType": "SONARR", "instanceName": "series", "entries": []}"#,
+            None,
+        ),
+        (
+            false,
+            r#"{"arrType": "RADARR", "instanceName": "series", "entries": []}"#,
+            None,
+        ),
+        (
+            false,
+            r#"{"arrType": "SONARR", "instanceName": "anime", "entries": []}"#,
+            None,
+        ),
+        (false, "", None),
+    ] {
+        let _ = std::fs::write(directory.0.join(REPORT), report(dry_run, instances));
+        assert_eq!(
+            ran(configarr.intended(&asked).await),
+            expected,
+            "{instances}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_report_configarr_did_not_write_is_refused_naming_it() {
+    let directory = Directory::holding("intended-report", SHIPPED);
+    guides(&directory);
+    let configarr = Configarr::at(&directory.0);
+    let asked = profiled(Kind::Tv, Preset::Balanced);
+
+    for written in [
+        "{".to_owned(),
+        r#"{"generatedAt": "yesterday", "dryRun": false, "instances": [{"arrType": "SONARR", "instanceName": "series"}]}"#.to_owned(),
+    ] {
+        let _ = std::fs::write(directory.0.join(REPORT), written);
+        assert!(matches!(
+            configarr.intended(&asked).await,
+            Err(Failure::Refused { detail, .. }) if detail == format!("{REPORT} is not a report Configarr writes")
+        ));
+    }
+}
+
+#[tokio::test]
+async fn guides_not_cloned_or_not_read_are_answered_unreadable_with_why() {
+    let directory = Directory::holding("intended-guides", SHIPPED);
+    let configarr = Configarr::at(&directory.0);
+    let asked = profiled(Kind::Tv, Preset::Balanced);
+
+    assert!(matches!(
+        configarr.intended(&asked).await,
+        Ok(Catalogued::Unreadable { .. })
+    ));
+
+    guides(&directory);
+    let _ = std::fs::write(directory.0.join(SERIES_GUIDES).join("cf/broken.json"), "[");
+    assert!(matches!(
+        configarr.intended(&asked).await,
+        Ok(Catalogued::Unreadable { why }) if why.starts_with("sonarr/cf/broken.json is not a guide file")
+    ));
+
+    let _ = std::fs::remove_file(directory.0.join(SERIES_GUIDES).join("cf/broken.json"));
+    assert!(matches!(
+        configarr.intended(&profiled(Kind::Tv, Preset::Maximum)).await,
+        Ok(Catalogued::Unreadable { why }) if why.starts_with("the guides hold no quality profile")
+    ));
+
+    let _ = std::fs::write(
+        directory.0.join(SERIES_GUIDES).join("cf/large.json"),
+        vec![
+            b' ';
+            usize::try_from(lemonfiber_adapter_kit::shared::LARGEST).unwrap_or_default() + 1
+        ],
+    );
+    assert!(matches!(
+        configarr.intended(&asked).await,
+        Ok(Catalogued::Unreadable { why }) if why.contains("large.json")
+    ));
+}
+
+#[tokio::test]
+async fn guides_past_the_bound_are_not_held() {
+    let directory = Directory::holding("intended-bound", SHIPPED);
+    guides(&directory);
+    let mut held = 0;
+
+    let read: Result<Vec<serde_json::Value>, String> = Configarr::guide_files(
+        &Shared::at(&directory.0.join(SERIES_GUIDES)),
+        "sonarr",
+        "cf",
+        &mut held,
+        8,
+    )
+    .await;
+
+    assert_eq!(
+        read,
+        Err("the guides are larger than the 8 bytes read".to_owned())
+    );
+}
+
+#[tokio::test]
+async fn a_configuration_changed_by_hand_answers_no_catalogue() {
+    let directory = Directory::holding("intended-edited", "sonarr: {}\n");
+    guides(&directory);
+
+    assert!(matches!(
+        Configarr::at(&directory.0)
+            .intended(&profiled(Kind::Tv, Preset::Balanced))
+            .await,
+        Err(Failure::Refused { .. })
+    ));
 }

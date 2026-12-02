@@ -52,3 +52,35 @@ fn the_adapter_names_the_image_of_the_configarr_it_fronts() {
     );
     assert_eq!(named, upstream.into_iter().collect::<Vec<_>>());
 }
+
+#[test]
+fn configarr_clones_the_guides_and_writes_its_report_where_the_adapter_reads_them() {
+    let manifest: Table = toml::from_str(&manifest()).unwrap_or_default();
+    let env = manifest
+        .get("service")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_table)
+        .find(|service| service.get("id").and_then(Value::as_str) == Some("configarr"))
+        .and_then(|service| service.get("env"))
+        .and_then(Value::as_table)
+        .cloned()
+        .unwrap_or_default();
+    let named = |key: &str| env.get(key).and_then(Value::as_str).unwrap_or_default();
+    let directory = named("CONFIG_LOCATION")
+        .strip_suffix(&format!("/{}", configarr_adapter::configarr::CONFIGURATION))
+        .unwrap_or_default();
+
+    assert!(!directory.is_empty());
+    assert_eq!(
+        Some(named("CUSTOM_REPO_ROOT").to_owned()),
+        configarr_adapter::configarr::GUIDES
+            .first()
+            .map(|root| format!("{directory}/{root}"))
+    );
+    assert_eq!(
+        named("CONFIGARR_DIFF_OUTPUT_FILE"),
+        format!("{directory}/{}", configarr_adapter::configarr::REPORT)
+    );
+}

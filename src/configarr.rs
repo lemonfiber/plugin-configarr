@@ -12,7 +12,13 @@
 //! presets applied are kept beside it. Configarr runs at the times its schedule names
 //! and reads its configuration when it starts, so a preset applied is in force on its
 //! next run, which a restart owes it.
+//!
+//! What a preset holds a curator to is read from the guides Configarr clones beside its
+//! configuration, resolved as Configarr resolves the template the preset names, and when
+//! it last synced a curator from the report it writes at the end of each run, which
+//! names every instance it synced.
 
+pub mod catalogue;
 pub mod guidance;
 
 use std::collections::BTreeMap;
@@ -22,10 +28,15 @@ use async_trait::async_trait;
 use lemonfiber_adapter_kit::shared::{Shared, SharedName, Unshared};
 use lemonfiber_ports::media::preset::Preset;
 use lemonfiber_ports::media::Kind;
-use lemonfiber_ports::service::{Applied, Edited, Failure, Profiled, Reapplied, Syncing};
+use lemonfiber_ports::service::{
+    Applied, Catalogued, Edited, Failure, Intended, Profiled, Reapplied, Syncing,
+};
 use sha2::{Digest as _, Sha256};
+use time::format_description::well_known::Rfc3339;
+use time::OffsetDateTime;
 
-use self::guidance::{holds, pointed, rewrite, section};
+use self::catalogue::{resolved, Guide};
+use self::guidance::{guidance, holds, instances, pointed, rewrite, section};
 
 /// What a failure names Configarr as.
 const SERVICE: &str = "Configarr";
@@ -38,6 +49,24 @@ pub const SECRETS: &str = "secrets.yml";
 
 /// The presets the adapter applied, by the media type of each curator.
 pub const PRESETS: &str = "lemonfiber-presets.json";
+
+/// The report Configarr writes at the end of each run, as the plugin's manifest names it.
+pub const REPORT: &str = "diff-report.json";
+
+/// Where Configarr keeps its clone of the guides' files, beneath its configuration
+/// directory: the first step is the root its manifest gives it for every repository.
+pub const GUIDES: [&str; 4] = ["repos", "trash-guides", "docs", "json"];
+
+/// The directories of the guides Configarr reads quality profiles, custom formats and
+/// custom format groups from, beneath a curator's.
+const GUIDE_KINDS: (&str, &str, &str) = ("quality-profiles", "cf", "cf-groups");
+
+/// What the name of every guide file Configarr reads ends in.
+const GUIDE_FILE: &str = "json";
+
+/// The most bytes of guide files read for one curator, so guides grown without bound
+/// are answered unreadable rather than held.
+const LARGEST_GUIDES: usize = 32 * 1024 * 1024;
 
 /// The configuration the plugin ships.
 const SHIPPED: &str = include_str!("../config/configarr/config.yml");
@@ -60,6 +89,25 @@ const LONGEST_HOST: usize = 253;
 
 /// The largest configuration an edit carries, as the core reads one.
 const LARGEST_EDIT: usize = 64 * 1024;
+
+/// One instance a report names as synced.
+#[derive(Debug, serde::Deserialize)]
+struct Reported {
+    #[serde(rename = "arrType")]
+    arr: String,
+    #[serde(rename = "instanceName")]
+    name: String,
+}
+
+/// What Configarr's report holds of a run.
+#[derive(Debug, serde::Deserialize)]
+struct Report {
+    #[serde(rename = "generatedAt")]
+    generated: String,
+    #[serde(rename = "dryRun")]
+    dry_run: bool,
+    instances: Vec<Reported>,
+}
 
 /// What `config.yml` holds.
 enum Held {
@@ -197,6 +245,89 @@ impl Configarr {
     }
 }
 
+impl Configarr {
+    /// Every guide file Configarr reads in the directory `kind` beneath `guides`, the
+    /// guides of `curator`, read as `T`; refused once the bytes `held` from the guides pass
+    /// `largest`.
+    async fn guide_files<T: serde::de::DeserializeOwned>(
+        guides: &Shared,
+        curator: &str,
+        kind: &str,
+        held: &mut usize,
+        largest: usize,
+    ) -> Result<Vec<T>, String> {
+        let directory = guides.beneath(SharedName::new(kind).map_err(|why| why.to_string())?);
+        let mut read = Vec::new();
+        for name in directory.names().await.map_err(|why| why.to_string())? {
+            if !name.as_str().ends_with(GUIDE_FILE) {
+                continue;
+            }
+            let bytes = directory
+                .read(&name)
+                .await
+                .map_err(|why| why.to_string())?
+                .unwrap_or_default();
+            *held += bytes.len();
+            if *held > largest {
+                return Err(format!(
+                    "the guides are larger than the {largest} bytes read"
+                ));
+            }
+            read.push(serde_json::from_slice(&bytes).map_err(|why| {
+                format!(
+                    "{curator}/{kind}/{} is not a guide file: {why}",
+                    name.as_str()
+                )
+            })?);
+        }
+        Ok(read)
+    }
+
+    /// The guides Configarr syncs the curator of `which` from, as its clone holds them.
+    async fn guide(&self, which: Kind) -> Result<Guide, String> {
+        let curator = section(which);
+        let guides = GUIDES
+            .into_iter()
+            .chain([curator])
+            .try_fold(Shared::at(&self.directory), |within, step| {
+                Ok::<_, Unshared>(within.beneath(SharedName::new(step)?))
+            })
+            .map_err(|why| why.to_string())?;
+        let (profiles, formats, groups) = GUIDE_KINDS;
+        let mut held = 0;
+        Ok(Guide {
+            profiles: Self::guide_files(&guides, curator, profiles, &mut held, LARGEST_GUIDES)
+                .await?,
+            formats: Self::guide_files(&guides, curator, formats, &mut held, LARGEST_GUIDES)
+                .await?,
+            groups: Self::guide_files(&guides, curator, groups, &mut held, LARGEST_GUIDES).await?,
+        })
+    }
+
+    /// When Configarr last synced the curator of `which`, as `configuration` names its
+    /// instances, in whole Unix seconds: none where no report is there, the last run was
+    /// a dry run, or the run it reports synced none of them.
+    async fn ran(&self, configuration: &str, which: Kind) -> Result<Option<i64>, Failure> {
+        let Some(text) = self.read(REPORT).await? else {
+            return Ok(None);
+        };
+        let unreported = || refused(&format!("{REPORT} is not a report Configarr writes"));
+        let report: Report = serde_json::from_str(&text).map_err(|_| unreported())?;
+        let named = instances(configuration, which);
+        let arr = section(which).to_ascii_uppercase();
+        let synced = report
+            .instances
+            .iter()
+            .any(|one| one.arr == arr && named.contains(&one.name.as_str()));
+        if report.dry_run || !synced {
+            return Ok(None);
+        }
+        OffsetDateTime::parse(&report.generated, &Rfc3339)
+            .map(|generated| Some(generated.unix_timestamp()))
+            .map_err(|_| unreported())
+    }
+}
+
 #[async_trait]
 impl Syncing for Configarr {
     async fn apply(&self, profiled: &Profiled) -> Result<Applied, Failure> {
@@ -221,6 +352,24 @@ impl Syncing for Configarr {
     async fn edited(&self, profiled: &Profiled) -> Result<Option<Edited>, Failure> {
         let presets = self.presets_kept().await?;
         Ok(over(self.held().await?, profiled, &presets)?.1)
+    }
+
+    async fn intended(&self, profiled: &Profiled) -> Result<Catalogued, Failure> {
+        let configuration = self.configuration().await?;
+        let ran = self.ran(&configuration, profiled.which).await?;
+        let profile = guidance(profiled.which, profiled.preset).profile();
+        Ok(
+            match self
+                .guide(profiled.which)
+                .await
+                .and_then(|guide| resolved(profile, &guide))
+            {
+                Ok(intended) => Catalogued::Read {
+                    intended: Intended { ran, ..intended },
+                },
+                Err(why) => Catalogued::Unreadable { why },
+            },
+        )
     }
 
     async fn reapply(&self, profiled: &Profiled) -> Result<Reapplied, Failure> {

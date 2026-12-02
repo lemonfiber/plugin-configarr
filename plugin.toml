@@ -31,6 +31,7 @@ SECRETS_LOCATION                    = "/config/secrets.yml"
 CUSTOM_REPO_ROOT                    = "/config/repos"
 TELEMETRY_ENABLED                   = "false"
 CONFIGARR_ENFORCE_CONFIG_VALIDATION = "true"
+CONFIGARR_DIFF_OUTPUT_FILE          = "/config/diff-report.json"
 
 [[service]]
 id            = "configarr-adapter"
@@ -40,7 +41,7 @@ digest        = "sha256:c926a943a626e593beb09678f730ecf59000e4454ac335c005fec13a
 tag           = "0.18.0"
 criticality   = "optional"
 reaches       = ""
-asks_for      = "Nothing beyond this machine. It answers lemonfiber's quality.sync contract by writing the preset and curator lemonfiber hands it into the configuration Configarr, beside it, reads on each run, each curator's key into the secrets file beside it."
+asks_for      = "Nothing beyond this machine. It answers lemonfiber's quality.sync contract by writing the preset and curator lemonfiber hands it into the configuration Configarr, beside it, reads on each run, each curator's key into the secrets file beside it, and by reading what the guides Configarr cloned give each preset and when Configarr last synced each curator from the report it writes."
 config_path   = "/config"
 listens       = 8080
 speaks        = ["quality.sync@1"]

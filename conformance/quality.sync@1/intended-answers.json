@@ -1,0 +1,10 @@
+{
+  "recorded_from": "ghcr.io/raydak-labs/configarr@sha256:f8f9f67ef4efda44c661d2d51defab9048087628ed3aa9eed4c9dcdb35c36ad3",
+  "note": "The Balanced television preset asked over Configarr's starting files, where no guides are cloned: the catalogue is answered unreadable, naming the TRaSH profile the guides do not hold.",
+  "request": {"method": "POST", "path": "/lemonfiber/quality.sync/v1/intended", "accept": "application/json"},
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "json": {"catalogue": "unreadable", "why": "the guides hold no quality profile 72dae194fc92bf828f32cde7744e51a1"}
+  }
+}

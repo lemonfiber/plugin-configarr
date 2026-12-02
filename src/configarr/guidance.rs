@@ -152,17 +152,18 @@ fn within(line: &str, width: usize) -> bool {
     line.trim().is_empty() || indent_width(line) > width
 }
 
-/// One line of `config`: the kind whose section it lies in, and whether it is a key of
-/// an instance in that section.
+/// One line of `config`: the kind whose section it lies in, whether it names an
+/// instance in that section, and whether it is a key of one.
 #[derive(Clone, Copy)]
 struct Line<'a> {
     kind: Option<Kind>,
+    instance: bool,
     key: bool,
     text: &'a str,
 }
 
-/// Every line of `config`, each marked with the kind whose section it lies in and
-/// whether it is a key of one of the section's instances.
+/// Every line of `config`, each marked with the kind whose section it lies in, whether
+/// it names one of the section's instances and whether it is a key of one.
 fn sectioned(config: &str) -> Vec<Line<'_>> {
     let mut kind = None;
     let mut named: Option<usize> = None;
@@ -172,22 +173,37 @@ fn sectioned(config: &str) -> Vec<Line<'_>> {
         .map(|text| {
             let width = indent_width(text);
             let body = text.trim_start();
-            let key = if top_level_key(text) {
+            let (instance, key) = if top_level_key(text) {
                 kind = of_section(without_comment(text).trim_end().trim_end_matches(':'));
                 named = None;
                 keyed = None;
-                false
+                (false, false)
             } else if body.is_empty() || body.starts_with('#') {
-                false
+                (false, false)
             } else if named.is_none_or(|at| width <= at) {
                 named = Some(width);
                 keyed = None;
-                false
+                (true, false)
             } else {
-                *keyed.get_or_insert(width) == width
+                (false, *keyed.get_or_insert(width) == width)
             };
-            Line { kind, key, text }
+            Line {
+                kind,
+                instance,
+                key,
+                text,
+            }
         })
+        .collect()
+}
+
+/// The name of each instance `config` configures under the section of `kind`.
+#[must_use]
+pub fn instances(config: &str, kind: Kind) -> Vec<&str> {
+    sectioned(config)
+        .into_iter()
+        .filter(|line| line.kind == Some(kind) && line.instance)
+        .map(|line| without_comment(line.text).trim().trim_end_matches(':'))
         .collect()
 }
 
@@ -320,6 +336,7 @@ pub fn rewrite(config: &str, kind: Kind, preset: Preset) -> String {
         kind: section,
         key,
         text: line,
+        ..
     }) = lines.get(at).copied()
     {
         at += 1;
@@ -352,6 +369,7 @@ pub fn pointed(config: &str, kind: Kind, base_url: &str, secret: &str) -> String
         kind: section,
         key,
         text: line,
+        ..
     } in sectioned(config)
     {
         let at = indent(line);
