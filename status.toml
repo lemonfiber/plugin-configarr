@@ -6,6 +6,7 @@
 # request that changes whether a requirement is met changes its row.
 
 requirement = [
+  { id = "ARCH-R476", state = "partial", evidence = ["src/configarr.rs::intended", "src/configarr/catalogue.rs::resolved", "tests/synced.rs::every_preset_is_answered_as_configarr_synced_its_profile"] },
   { id = "ARCH-R431", state = "partial", evidence = ["plugin.toml", "tests/manifest.rs::the_pinned_core_refuses_nothing_in_the_manifest"] },
   { id = "F14-R6", state = "partial", evidence = ["src/adapter.rs", "tests/conformance.rs::every_case_of_every_contract_spoken_is_recorded_and_read_as_the_core_reads_it"] },
   { id = "F14-R13", state = "partial", evidence = ["src/adapter.rs", "tests/manifest.rs::the_adapter_names_the_image_of_the_configarr_it_fronts"] },

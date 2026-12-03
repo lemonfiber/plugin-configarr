@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use lemonfiber_ports::media::preset::Preset;
 use lemonfiber_ports::media::Kind;
 
-use super::{guidance, holds, of_section, pointed, rewrite, section, PROFILES};
+use super::{guidance, holds, instances, of_section, pointed, rewrite, section, PROFILES};
 
 /// The `config.yml` the plugin ships: its curators are held to Balanced.
 const SHIPPED: &str = include_str!("../../../config/configarr/config.yml");
@@ -283,4 +283,27 @@ radarr:
     assert!(rewritten.contains(
         "    quality_definition:\n      type: movie\n    # sizes come from the guides\n"
     ));
+}
+
+#[test]
+fn each_section_names_its_own_instances_and_no_key_of_one() {
+    let config = "\
+sonarr:
+  # the one series instance
+  series: # its name
+    enabled: true
+    include:
+      - template: 72dae194fc92bf828f32cde7744e51a1
+  anime:
+    enabled: false
+radarr:
+  films:
+    enabled: false
+";
+
+    assert_eq!(instances(SHIPPED, Kind::Tv), ["series"]);
+    assert_eq!(instances(SHIPPED, Kind::Movies), ["films"]);
+    assert_eq!(instances(config, Kind::Tv), ["series", "anime"]);
+    assert_eq!(instances(config, Kind::Movies), ["films"]);
+    assert!(instances("radarr:\n", Kind::Movies).is_empty());
 }

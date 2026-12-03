@@ -1,0 +1,505 @@
+{
+  "generatedAt": "2026-12-02T17:08:36.374Z",
+  "dryRun": false,
+  "instances": [
+    {
+      "arrType": "SONARR",
+      "instanceName": "series",
+      "entries": [
+        {
+          "resourceType": "CustomFormat",
+          "name": "Repack/Proper",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "Repack2",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "Repack3",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "WEB Tier 01",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "WEB Tier 02",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "WEB Tier 03",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "WEB Scene",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "x265 (HD)",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "Language: Not Original",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "AMZN",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "ATV",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "ATVP",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "CC",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "DCU",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "DSNP",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "HBO",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "HMAX",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "HULU",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "iT",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "MAX",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "NF",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "PCOK",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "PMTP",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "PLAY",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "ROKU",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "SHO",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "STAN",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "SYFY",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "HD Streaming Boost",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "UHD Streaming Boost",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "AV1",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "Bad Dual Groups",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "BR-DISK",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "Extras",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "LQ",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "LQ (Release Title)",
+          "action": "create"
+        },
+        {
+          "resourceType": "CustomFormat",
+          "name": "Upscaled",
+          "action": "create"
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "Bluray-2160p Remux",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 35,
+              "to": 187.4
+            },
+            {
+              "field": "maxSize",
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "Bluray-2160p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 35,
+              "to": 94.6
+            },
+            {
+              "field": "maxSize",
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "WEBDL-2160p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 35,
+              "to": 25
+            },
+            {
+              "field": "maxSize",
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "WEBRip-2160p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 35,
+              "to": 25
+            },
+            {
+              "field": "maxSize",
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "HDTV-2160p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 35,
+              "to": 25
+            },
+            {
+              "field": "maxSize",
+              "from": 199.9,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "Bluray-1080p Remux",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 35,
+              "to": 69.1
+            },
+            {
+              "field": "maxSize",
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "Bluray-1080p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 4,
+              "to": 50.4
+            },
+            {
+              "field": "maxSize",
+              "from": 155,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "WEBDL-1080p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 4,
+              "to": 15
+            },
+            {
+              "field": "maxSize",
+              "from": 130,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "WEBRip-1080p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 4,
+              "to": 15
+            },
+            {
+              "field": "maxSize",
+              "from": 130,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "Bluray-720p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 4,
+              "to": 17.1
+            },
+            {
+              "field": "maxSize",
+              "from": 130,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "WEBDL-720p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 3,
+              "to": 10
+            },
+            {
+              "field": "maxSize",
+              "from": 130,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "WEBRip-720p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 3,
+              "to": 10
+            },
+            {
+              "field": "maxSize",
+              "from": 130,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "HDTV-1080p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 4,
+              "to": 15
+            },
+            {
+              "field": "maxSize",
+              "from": 125,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityDefinition",
+          "name": "HDTV-720p",
+          "action": "update",
+          "fieldChanges": [
+            {
+              "field": "minSize",
+              "from": 3,
+              "to": 10
+            },
+            {
+              "field": "maxSize",
+              "from": 125,
+              "to": 1000
+            },
+            {
+              "field": "preferredSize",
+              "from": 95,
+              "to": 995
+            }
+          ]
+        },
+        {
+          "resourceType": "QualityProfile",
+          "name": "WEB-1080p",
+          "action": "create"
+        }
+      ]
+    }
+  ]
+}
