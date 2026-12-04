@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   plugin:
-    uses: lemonfiber/spec/.github/workflows/first-party-plugin.yml@ac245bf0fdd5d1c837ed3709af9797045dde5c4d # v1.0.180
+    uses: lemonfiber/spec/.github/workflows/first-party-plugin.yml@9fbdf17326037d0799ff0e3589aff3bc2152f14f # v1.0.182
 
   # Every recording, proof and conformance case alike, is what lemonfiber takes
   # again now. lemonfiber at the commit `targets.toml` names records this plugin
